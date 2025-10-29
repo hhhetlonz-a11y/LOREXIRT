@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loading...</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #000;
+        }
+
+        .glitch-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            mix-blend-mode: screen;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="c"></canvas>
+    <div class="glitch-overlay"></div>
+
+    <script>
+        // Start immediately
+        let audioCtx;
+        let started = false;
+
+        function init() {
+            if (started) return;
+            started = true;
+            
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            
+            // Multiple alarm sounds
+            createAlarm(800, 0.3);
+            createAlarm(1200, 0.2);
+            
+            // Explosion bass
+            setTimeout(() => {
+                createExplosion();
+            }, 300);
+            
+            // Random beeps
+            setInterval(() => {
+                createBeep(Math.random() * 1000 + 500);
+            }, 400);
+        }
+
+        function createAlarm(freq, vol) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.frequency.value = freq;
+            osc.type = 'square';
+            gain.gain.value = vol;
+            
+            osc.start();
+            
+            setInterval(() => {
+                osc.frequency.value = osc.frequency.value === freq ? freq / 2 : freq;
+            }, 200);
+        }
+
+        function createExplosion() {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.type = 'sawtooth';
+            osc.frequency.value = 100;
+            gain.gain.value = 0.6;
+            
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
+            osc.frequency.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.5);
+            osc.stop(audioCtx.currentTime + 1.5);
+            
+            // Repeat explosion
+            setTimeout(() => createExplosion(), 2000);
+        }
+
+        function createBeep(freq) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.frequency.value = freq;
+            osc.type = 'sine';
+            gain.gain.value = 0.3;
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        // Try to start immediately
+        init();
+
+        // Backup: start on any interaction
+        document.addEventListener('click', init);
+        document.addEventListener('touchstart', init);
+        document.addEventListener('keydown', init);
+
+        // Visual effects
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const colors = [
+            '#ff0000', '#00ff00', '#0000ff', 
+            '#ffff00', '#ff00ff', '#00ffff',
+            '#ff6600', '#ff0066', '#66ff00',
+            '#0066ff', '#6600ff', '#00ff66'
+        ];
+
+        let frame = 0;
+
+        function draw() {
+            // Random flashing background
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            ctx.fillStyle = color;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // TONS of random rectangles
+            for (let i = 0; i < 100; i++) {
+                ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                ctx.fillRect(
+                    Math.random() * canvas.width,
+                    Math.random() * canvas.height,
+                    Math.random() * 500,
+                    Math.random() * 500
+                );
+            }
+
+            // More glitch lines
+            for (let i = 0; i < 50; i++) {
+                ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                ctx.fillRect(
+                    0,
+                    Math.random() * canvas.height,
+                    canvas.width,
+                    Math.random() * 30
+                );
+            }
+
+            // Vertical lines
+            for (let i = 0; i < 30; i++) {
+                ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                ctx.fillRect(
+                    Math.random() * canvas.width,
+                    0,
+                    Math.random() * 30,
+                    canvas.height
+                );
+            }
+
+            // Random circles
+            for (let i = 0; i < 50; i++) {
+                ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                ctx.beginPath();
+                ctx.arc(
+                    Math.random() * canvas.width,
+                    Math.random() * canvas.height,
+                    Math.random() * 200,
+                    0,
+                    Math.PI * 2
+                );
+                ctx.fill();
+            }
+
+            // Random triangles
+            for (let i = 0; i < 30; i++) {
+                ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+                ctx.beginPath();
+                ctx.moveTo(Math.random() * canvas.width, Math.random() * canvas.height);
+                ctx.lineTo(Math.random() * canvas.width, Math.random() * canvas.height);
+                ctx.lineTo(Math.random() * canvas.width, Math.random() * canvas.height);
+                ctx.fill();
+            }
+
+            // Screen shake
+            canvas.style.transform = `translate(${Math.random() * 30 - 15}px, ${Math.random() * 30 - 15}px) rotate(${Math.random() * 10 - 5}deg)`;
+
+            frame++;
+            requestAnimationFrame(draw);
+        }
+
+        draw();
+
+        // Invert colors randomly
+        setInterval(() => {
+            document.body.style.filter = Math.random() > 0.5 ? 'invert(1)' : 'invert(0)';
+        }, 100);
+
+        // Prevent leaving
+        window.addEventListener('beforeunload', (e) => {
+            e.preventDefault();
+            e.returnValue = '';
+        });
+    </script>
+</body>
+</html>
